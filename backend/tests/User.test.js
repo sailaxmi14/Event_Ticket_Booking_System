@@ -42,7 +42,7 @@ describe('User model', () => {
   it('accepts valid user data', async () => {
     const user = new User(validUserData('valid'));
 
-    await expect(user.validate()).resolves.toBe(user);
+    await expect(user.validate()).resolves.toBeUndefined();
   });
 
   it('requires a name', async () => {
@@ -95,7 +95,7 @@ describe('User model', () => {
       role: 'admin',
     });
 
-    await expect(user.validate()).resolves.toBe(user);
+    await expect(user.validate()).resolves.toBeUndefined();
   });
 
   it('rejects roles other than customer or admin', async () => {
