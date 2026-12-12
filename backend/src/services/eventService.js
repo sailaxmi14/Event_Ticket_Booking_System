@@ -36,4 +36,9 @@ async function createEvent(input) {
   }
 }
 
-module.exports = { createEvent, eventResponse };
+async function listUpcomingEvents() {
+  const events = await Event.find({ dateTime: { $gt: new Date() } }).sort({ dateTime: 1 });
+  return events.map(eventResponse);
+}
+
+module.exports = { createEvent, eventResponse, listUpcomingEvents };
