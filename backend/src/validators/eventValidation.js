@@ -10,6 +10,15 @@ const CREATE_EVENT_FIELDS = [
   'ticketPrice',
   'availableSeats',
 ];
+const SEARCH_EVENT_FIELDS = [
+  'name',
+  'venue',
+  'category',
+  'startDate',
+  'endDate',
+  'minPrice',
+  'maxPrice',
+];
 
 function invalidInput(code, message) {
   throw new HttpError(400, code, message);
@@ -95,7 +104,89 @@ function validateCreateEventInput(body) {
   };
 }
 
+function optionalSearchText(query, field) {
+  if (!Object.prototype.hasOwnProperty.call(query, field)) {
+    return undefined;
+  }
+
+  if (typeof query[field] !== 'string' || !query[field].trim()) {
+    invalidInput('INVALID_EVENT_SEARCH', `${field} must be a non-empty string.`);
+  }
+
+  return query[field].trim();
+}
+
+function optionalSearchDate(query, field) {
+  if (!Object.prototype.hasOwnProperty.call(query, field)) {
+    return undefined;
+  }
+
+  if (typeof query[field] !== 'string' || !query[field].trim()) {
+    invalidInput('INVALID_EVENT_SEARCH', `${field} must be a valid date string.`);
+  }
+
+  const date = new Date(query[field]);
+  if (!Number.isFinite(date.getTime())) {
+    invalidInput('INVALID_EVENT_SEARCH', `${field} must be a valid date string.`);
+  }
+
+  return date;
+}
+
+function optionalSearchPrice(query, field) {
+  if (!Object.prototype.hasOwnProperty.call(query, field)) {
+    return undefined;
+  }
+
+  const value = query[field];
+  if (typeof value !== 'string' || !/^(?:\d+|\d*\.\d{1,2})$/.test(value)) {
+    invalidInput('INVALID_EVENT_SEARCH', `${field} must be a nonnegative price.`);
+  }
+
+  const price = Number(value);
+  if (!Number.isFinite(price)) {
+    invalidInput('INVALID_EVENT_SEARCH', `${field} must be a nonnegative price.`);
+  }
+
+  return price;
+}
+
+function validateEventSearchQuery(query) {
+  if (!query || typeof query !== 'object' || Array.isArray(query)) {
+    invalidInput('INVALID_EVENT_SEARCH', 'Search filters must be query parameters.');
+  }
+  assertAllowedFields(query, SEARCH_EVENT_FIELDS);
+
+  const name = optionalSearchText(query, 'name');
+  const venue = optionalSearchText(query, 'venue');
+  const category = optionalSearchText(query, 'category');
+  if (category && !EVENT_CATEGORIES.includes(category)) {
+    invalidInput('INVALID_EVENT_SEARCH', 'category must be supported.');
+  }
+
+  const startDate = optionalSearchDate(query, 'startDate');
+  const endDate = optionalSearchDate(query, 'endDate');
+  if (startDate && endDate && startDate > endDate) {
+    invalidInput('INVALID_EVENT_SEARCH', 'startDate must not be after endDate.');
+  }
+
+  const minPrice = optionalSearchPrice(query, 'minPrice');
+  const maxPrice = optionalSearchPrice(query, 'maxPrice');
+  if (
+    (minPrice !== undefined && Number(minPrice.toFixed(2)) !== minPrice) ||
+    (maxPrice !== undefined && Number(maxPrice.toFixed(2)) !== maxPrice)
+  ) {
+    invalidInput('INVALID_EVENT_SEARCH', 'Prices must have at most two decimal places.');
+  }
+  if (minPrice !== undefined && maxPrice !== undefined && minPrice > maxPrice) {
+    invalidInput('INVALID_EVENT_SEARCH', 'minPrice must not be greater than maxPrice.');
+  }
+
+  return { name, venue, category, startDate, endDate, minPrice, maxPrice };
+}
+
 module.exports = {
   EVENT_CATEGORIES,
   validateCreateEventInput,
+  validateEventSearchQuery,
 };

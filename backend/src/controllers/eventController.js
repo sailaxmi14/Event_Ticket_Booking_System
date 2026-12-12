@@ -1,4 +1,8 @@
-const { createEvent, listUpcomingEvents } = require('../services/eventService');
+const {
+  createEvent,
+  listUpcomingEvents,
+  searchEvents,
+} = require('../services/eventService');
 
 async function create(req, res) {
   const event = await createEvent(req.body);
@@ -12,4 +16,10 @@ async function list(req, res) {
   res.status(200).json(events);
 }
 
-module.exports = { create, list };
+async function search(req, res) {
+  const events = await searchEvents(req.query);
+
+  res.status(200).json(events);
+}
+
+module.exports = { create, list, search };

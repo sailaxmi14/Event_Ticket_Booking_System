@@ -1,6 +1,9 @@
 const Event = require('../models/Event');
 const HttpError = require('../utils/HttpError');
-const { validateCreateEventInput } = require('../validators/eventValidation');
+const {
+  validateCreateEventInput,
+  validateEventSearchQuery,
+} = require('../validators/eventValidation');
 
 function eventResponse(event) {
   return {
@@ -41,4 +44,47 @@ async function listUpcomingEvents() {
   return events.map(eventResponse);
 }
 
-module.exports = { createEvent, eventResponse, listUpcomingEvents };
+function escapeRegExp(value) {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+async function searchEvents(query) {
+  const filters = validateEventSearchQuery(query);
+  const dateTime = { $gt: new Date() };
+  const mongoFilter = { dateTime };
+
+  if (filters.name) {
+    mongoFilter.name = { $regex: escapeRegExp(filters.name), $options: 'i' };
+  }
+  if (filters.venue) {
+    mongoFilter.venue = { $regex: escapeRegExp(filters.venue), $options: 'i' };
+  }
+  if (filters.category) {
+    mongoFilter.category = filters.category;
+  }
+  if (filters.startDate) {
+    dateTime.$gte = filters.startDate;
+  }
+  if (filters.endDate) {
+    dateTime.$lte = filters.endDate;
+  }
+  if (filters.minPrice !== undefined || filters.maxPrice !== undefined) {
+    mongoFilter.ticketPrice = {};
+    if (filters.minPrice !== undefined) {
+      mongoFilter.ticketPrice.$gte = filters.minPrice;
+    }
+    if (filters.maxPrice !== undefined) {
+      mongoFilter.ticketPrice.$lte = filters.maxPrice;
+    }
+  }
+
+  const events = await Event.find(mongoFilter).sort({ dateTime: 1 });
+  return events.map(eventResponse);
+}
+
+module.exports = {
+  createEvent,
+  eventResponse,
+  listUpcomingEvents,
+  searchEvents,
+};
