@@ -19,6 +19,14 @@ const SEARCH_EVENT_FIELDS = [
   'minPrice',
   'maxPrice',
 ];
+const UPDATE_EVENT_FIELDS = [
+  'eventCode',
+  'name',
+  'venue',
+  'category',
+  'dateTime',
+  'ticketPrice',
+];
 
 function invalidInput(code, message) {
   throw new HttpError(400, code, message);
@@ -102,6 +110,40 @@ function validateCreateEventInput(body) {
     ticketPrice: validTicketPrice(body.ticketPrice),
     availableSeats: validAvailableSeats(body.availableSeats),
   };
+}
+
+function validateUpdateEventInput(body) {
+  assertObjectBody(body);
+  assertAllowedFields(body, UPDATE_EVENT_FIELDS);
+  if (Object.keys(body).length === 0) {
+    invalidInput('EMPTY_EVENT_UPDATE', 'At least one event field must be provided.');
+  }
+
+  const updates = {};
+  if (Object.prototype.hasOwnProperty.call(body, 'eventCode')) {
+    updates.eventCode = requiredText(body, 'eventCode').toUpperCase();
+  }
+  if (Object.prototype.hasOwnProperty.call(body, 'name')) {
+    updates.name = requiredText(body, 'name');
+  }
+  if (Object.prototype.hasOwnProperty.call(body, 'venue')) {
+    updates.venue = requiredText(body, 'venue');
+  }
+  if (Object.prototype.hasOwnProperty.call(body, 'category')) {
+    const category = requiredText(body, 'category');
+    if (!EVENT_CATEGORIES.includes(category)) {
+      invalidInput('INVALID_EVENT_CATEGORY', 'category must be supported.');
+    }
+    updates.category = category;
+  }
+  if (Object.prototype.hasOwnProperty.call(body, 'dateTime')) {
+    updates.dateTime = validDateTime(body.dateTime);
+  }
+  if (Object.prototype.hasOwnProperty.call(body, 'ticketPrice')) {
+    updates.ticketPrice = validTicketPrice(body.ticketPrice);
+  }
+
+  return updates;
 }
 
 function optionalSearchText(query, field) {
@@ -189,4 +231,5 @@ module.exports = {
   EVENT_CATEGORIES,
   validateCreateEventInput,
   validateEventSearchQuery,
+  validateUpdateEventInput,
 };

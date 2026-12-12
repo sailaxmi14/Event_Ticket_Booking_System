@@ -3,6 +3,7 @@ const HttpError = require('../utils/HttpError');
 const {
   validateCreateEventInput,
   validateEventSearchQuery,
+  validateUpdateEventInput,
 } = require('../validators/eventValidation');
 
 function eventResponse(event) {
@@ -82,9 +83,45 @@ async function searchEvents(query) {
   return events.map(eventResponse);
 }
 
+function validateEventId(id) {
+  if (typeof id !== 'string' || !/^[a-f\d]{24}$/i.test(id)) {
+    throw new HttpError(400, 'INVALID_EVENT_ID', 'Event ID is invalid.');
+  }
+}
+
+async function updateEvent(id, input) {
+  validateEventId(id);
+  const updates = validateUpdateEventInput(input);
+
+  try {
+    const event = await Event.findByIdAndUpdate(id, updates, {
+      runValidators: true,
+      returnDocument: 'after',
+    });
+    if (!event) {
+      throw new HttpError(404, 'EVENT_NOT_FOUND', 'Event was not found.');
+    }
+
+    return eventResponse(event);
+  } catch (error) {
+    if (error && error.code === 11000) {
+      throw new HttpError(409, 'EVENT_CODE_ALREADY_EXISTS', 'An event with this code already exists.');
+    }
+    if (error instanceof HttpError) {
+      throw error;
+    }
+    if (error && (error.name === 'ValidationError' || error.name === 'CastError')) {
+      throw new HttpError(400, 'INVALID_EVENT_UPDATE', 'Event update contains invalid fields.');
+    }
+
+    throw error;
+  }
+}
+
 module.exports = {
   createEvent,
   eventResponse,
   listUpcomingEvents,
   searchEvents,
+  updateEvent,
 };

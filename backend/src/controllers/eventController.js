@@ -2,6 +2,7 @@ const {
   createEvent,
   listUpcomingEvents,
   searchEvents,
+  updateEvent,
 } = require('../services/eventService');
 
 async function create(req, res) {
@@ -22,4 +23,10 @@ async function search(req, res) {
   res.status(200).json(events);
 }
 
-module.exports = { create, list, search };
+async function update(req, res) {
+  const event = await updateEvent(req.params.id, req.body);
+
+  res.status(200).json({ event });
+}
+
+module.exports = { create, list, search, update };
