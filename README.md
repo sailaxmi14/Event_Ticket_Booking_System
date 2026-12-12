@@ -27,9 +27,11 @@ The current event deletion endpoint does not check booking history because the
 Booking model has not been implemented. Before considering deletion safe, the
 Booking module must prevent deleting any event with booking history, including
 cancelled bookings, and protect booking creation versus deletion from races
-using an appropriate transaction or atomic coordination strategy. Add
-concurrency tests for that behavior. Until then, do not treat event deletion as
-safe for events that may have bookings.
+using an appropriate transaction or atomic coordination strategy. The Booking
+module must also snapshot price at booking time and restrict rescheduling events
+with confirmed bookings. Add concurrency tests for the deletion and booking
+rules. Until those protections are implemented and tested, do not treat event
+deletion or rescheduling as safe for events that may have bookings.
 
 ## Dependency audit note
 
