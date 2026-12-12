@@ -1,4 +1,6 @@
 const Event = require('../models/Event');
+const Booking = require('../models/Booking');
+const mongoose = require('mongoose');
 const HttpError = require('../utils/HttpError');
 const {
   validateCreateEventInput,
@@ -93,16 +95,42 @@ async function updateEvent(id, input) {
   validateEventId(id);
   const updates = validateUpdateEventInput(input);
 
+  const session = await mongoose.startSession();
+  let updated;
   try {
-    const event = await Event.findByIdAndUpdate(id, updates, {
-      runValidators: true,
-      returnDocument: 'after',
-    });
-    if (!event) {
-      throw new HttpError(404, 'EVENT_NOT_FOUND', 'Event was not found.');
-    }
+    await session.withTransaction(
+      async () => {
+        const locked = await Event.findOneAndUpdate(
+          { _id: id },
+          { $set: { updatedAt: new Date() } },
+          { session, returnDocument: 'after' },
+        );
+        if (!locked) {
+          throw new HttpError(404, 'EVENT_NOT_FOUND', 'Event was not found.');
+        }
 
-    return eventResponse(event);
+        if (Object.prototype.hasOwnProperty.call(updates, 'dateTime')) {
+          const confirmedBooking = await Booking.exists({
+            eventId: id,
+            status: 'confirmed',
+          }).session(session);
+          if (confirmedBooking) {
+            throw new HttpError(
+              409,
+              'EVENT_HAS_CONFIRMED_BOOKINGS',
+              'Event date cannot be changed while confirmed bookings exist.',
+            );
+          }
+        }
+
+        updated = await Event.findByIdAndUpdate(id, updates, {
+          session,
+          runValidators: true,
+          returnDocument: 'after',
+        });
+      },
+      { readPreference: 'primary' },
+    );
   } catch (error) {
     if (error && error.code === 11000) {
       throw new HttpError(409, 'EVENT_CODE_ALREADY_EXISTS', 'An event with this code already exists.');
@@ -113,17 +141,44 @@ async function updateEvent(id, input) {
     if (error && (error.name === 'ValidationError' || error.name === 'CastError')) {
       throw new HttpError(400, 'INVALID_EVENT_UPDATE', 'Event update contains invalid fields.');
     }
-
     throw error;
+  } finally {
+    await session.endSession();
   }
+
+  return eventResponse(updated);
 }
 
 async function deleteEvent(id) {
   validateEventId(id);
+  const session = await mongoose.startSession();
+  try {
+    await session.withTransaction(
+      async () => {
+        const locked = await Event.findOneAndUpdate(
+          { _id: id },
+          { $set: { updatedAt: new Date() } },
+          { session, returnDocument: 'after' },
+        );
+        if (!locked) {
+          throw new HttpError(404, 'EVENT_NOT_FOUND', 'Event was not found.');
+        }
 
-  const event = await Event.findByIdAndDelete(id);
-  if (!event) {
-    throw new HttpError(404, 'EVENT_NOT_FOUND', 'Event was not found.');
+        const bookingHistory = await Booking.exists({ eventId: id }).session(session);
+        if (bookingHistory) {
+          throw new HttpError(
+            409,
+            'EVENT_HAS_BOOKING_HISTORY',
+            'Event cannot be deleted because booking history exists.',
+          );
+        }
+
+        await Event.findByIdAndDelete(id, { session });
+      },
+      { readPreference: 'primary' },
+    );
+  } finally {
+    await session.endSession();
   }
 }
 

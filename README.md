@@ -21,17 +21,15 @@ complete. Do not commit credentials; configure them in local environment files.
 Test instructions and actual execution results will be recorded here. Coverage
 reports will be generated under `reports/backend-coverage/`.
 
-## Event deletion integration limitation
+## Event and booking concurrency safeguards
 
-The current event deletion endpoint does not check booking history because the
-Booking model has not been implemented. Before considering deletion safe, the
-Booking module must prevent deleting any event with booking history, including
-cancelled bookings, and protect booking creation versus deletion from races
-using an appropriate transaction or atomic coordination strategy. The Booking
-module must also snapshot price at booking time and restrict rescheduling events
-with confirmed bookings. Add concurrency tests for the deletion and booking
-rules. Until those protections are implemented and tested, do not treat event
-deletion or rescheduling as safe for events that may have bookings.
+Booking creation, cancellation, event deletion, and confirmed-booking
+rescheduling use MongoDB transactions in the Atlas test database. Event and
+booking writes coordinate on the shared Event document. Deletion checks any
+booking history, including cancelled bookings, before deleting. Rescheduling
+checks for confirmed bookings before applying date changes. Booking history
+stores Decimal128 unit and total prices so later event price changes do not
+alter existing bookings.
 
 ## Dependency audit note
 
