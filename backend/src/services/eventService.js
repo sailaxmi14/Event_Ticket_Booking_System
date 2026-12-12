@@ -118,8 +118,18 @@ async function updateEvent(id, input) {
   }
 }
 
+async function deleteEvent(id) {
+  validateEventId(id);
+
+  const event = await Event.findByIdAndDelete(id);
+  if (!event) {
+    throw new HttpError(404, 'EVENT_NOT_FOUND', 'Event was not found.');
+  }
+}
+
 module.exports = {
   createEvent,
+  deleteEvent,
   eventResponse,
   listUpcomingEvents,
   searchEvents,

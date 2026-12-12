@@ -1,5 +1,6 @@
 const {
   createEvent,
+  deleteEvent,
   listUpcomingEvents,
   searchEvents,
   updateEvent,
@@ -29,4 +30,10 @@ async function update(req, res) {
   res.status(200).json({ event });
 }
 
-module.exports = { create, list, search, update };
+async function remove(req, res) {
+  await deleteEvent(req.params.id);
+
+  res.status(200).json({ message: 'Event deleted.' });
+}
+
+module.exports = { create, list, remove, search, update };

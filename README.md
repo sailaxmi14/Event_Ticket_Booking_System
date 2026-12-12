@@ -21,6 +21,16 @@ complete. Do not commit credentials; configure them in local environment files.
 Test instructions and actual execution results will be recorded here. Coverage
 reports will be generated under `reports/backend-coverage/`.
 
+## Event deletion integration limitation
+
+The current event deletion endpoint does not check booking history because the
+Booking model has not been implemented. Before considering deletion safe, the
+Booking module must prevent deleting any event with booking history, including
+cancelled bookings, and protect booking creation versus deletion from races
+using an appropriate transaction or atomic coordination strategy. Add
+concurrency tests for that behavior. Until then, do not treat event deletion as
+safe for events that may have bookings.
+
 ## Dependency audit note
 
 As of 2026-12-11, `npm audit` reports 18 moderate findings in development/test
