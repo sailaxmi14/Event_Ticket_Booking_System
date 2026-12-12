@@ -120,6 +120,22 @@ describe('GET /api/events/search', () => {
     expect(response.body.map((event) => event.id)).toEqual([conference._id.toString()]);
   });
 
+  it('excludes past events even when they match the search filters', async () => {
+    const upcoming = await createEvent('future-only', {
+      name: 'Future-Only Show',
+      dateTime: new Date(baseTime).toISOString(),
+    });
+    await createEvent('past-match', {
+      name: 'Future-Only Show',
+      dateTime: new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString(),
+    });
+
+    const response = await search({ name: 'Future-Only' });
+
+    expect(response.status).toBe(200);
+    expect(response.body.map((event) => event.id)).toEqual([upcoming._id.toString()]);
+  });
+
   it('supports inclusive date and price ranges', async () => {
     const matching = await createEvent('range-match', {
       dateTime: new Date(baseTime).toISOString(),
