@@ -118,6 +118,16 @@ describe('POST /api/auth/login', () => {
     expect(response.status).toBe(400);
   });
 
+  it('rejects passwords exceeding 72 UTF-8 bytes', async () => {
+    const response = await login({
+      email: `${emailPrefix}-long-password@example.com`,
+      password: '\u00e9'.repeat(37),
+    });
+
+    expect(response.status).toBe(400);
+    expect(response.body.error.code).toBe('PASSWORD_TOO_LONG');
+  });
+
   it.each([
     ['email', 42],
     ['password', ['not', 'a', 'string']],
