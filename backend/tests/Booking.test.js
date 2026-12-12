@@ -7,7 +7,6 @@ const {
   connectTestDatabase,
 } = require('./helpers/testDatabase');
 
-const prefix = `booking-model-${process.pid}-${Date.now()}`;
 let testDatabaseReady = false;
 
 function validBookingData() {
