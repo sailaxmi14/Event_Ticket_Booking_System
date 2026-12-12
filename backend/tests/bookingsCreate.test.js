@@ -54,7 +54,6 @@ async function cleanup() {
   }).distinct('_id');
   await Booking.deleteMany({ eventId: { $in: eventIds } });
   await Event.deleteMany({ eventCode: new RegExp(`^${eventCodePrefix}`) });
-  await deleteTestUsers(User, emailPrefix);
 }
 
 async function postBook(eventId, body, authToken = token) {
@@ -81,6 +80,7 @@ afterEach(cleanup);
 
 afterAll(async () => {
   await cleanup();
+  await deleteTestUsers(User, emailPrefix);
   await closeTestDatabase();
   if (originalJwtSecret === undefined) {
     delete process.env.JWT_SECRET;
