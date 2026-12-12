@@ -11,10 +11,16 @@ export default function Navbar() {
       <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3 sm:px-6">
         <Link to="/" className="text-xl font-bold tracking-tight text-indigo-700">EventHub</Link>
         {isAuthenticated ? (
-          <nav className="flex items-center gap-1">
+          <nav className="flex flex-wrap items-center justify-end gap-1">
             <NavLink to="/events" className={linkClass}>Events</NavLink>
             {user.role === 'customer' && <NavLink to="/my-bookings" className={linkClass}>My bookings</NavLink>}
-            {user.role === 'admin' && <NavLink to="/admin/events" className={linkClass}>Admin</NavLink>}
+            {user.role === 'admin' && (
+              <>
+                <NavLink to="/admin/events" className={linkClass}>Admin</NavLink>
+                <NavLink to="/admin/users" className={linkClass}>Manage Users</NavLink>
+                <NavLink to="/admin/bookings" className={linkClass}>All Bookings</NavLink>
+              </>
+            )}
             <button onClick={logout} className="ml-2 rounded-lg px-3 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-50">
               Logout
             </button>

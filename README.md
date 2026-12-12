@@ -39,6 +39,11 @@ administrators can view events and manage event details and inventory without
 customer booking controls. This is an application UI design decision; backend
 booking permissions remain unchanged.
 
+Administrators can also review registered customer details and booking counts,
+open an individual customer's read-only booking history, and search/filter all
+confirmed and cancelled bookings. These views expose no account-management or
+booking-mutation actions and are protected by administrator authorization.
+
 ## Dependency audit note
 
 As of 2026-12-11, `npm audit` reports 18 moderate findings in development/test

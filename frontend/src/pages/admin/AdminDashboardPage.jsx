@@ -11,6 +11,14 @@ export default function AdminDashboardPage() {
           <h2 className="text-lg font-bold text-slate-900">Event management</h2>
           <p className="mt-2 text-sm text-slate-500">Create, edit, delete and add seats to upcoming events.</p>
         </Link>
+        <Link to="/admin/users" className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm hover:border-indigo-300">
+          <h2 className="text-lg font-bold text-slate-900">Manage users</h2>
+          <p className="mt-2 text-sm text-slate-500">View registered customers and their booking history.</p>
+        </Link>
+        <Link to="/admin/bookings" className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm hover:border-indigo-300">
+          <h2 className="text-lg font-bold text-slate-900">All bookings</h2>
+          <p className="mt-2 text-sm text-slate-500">Review confirmed and cancelled booking records.</p>
+        </Link>
       </div>
     </main>
   );
