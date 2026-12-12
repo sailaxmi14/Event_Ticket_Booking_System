@@ -8,7 +8,7 @@ const categoryStyles = {
   Other: 'bg-slate-100 text-slate-700',
 };
 
-export default function EventCard({ event, onBook }) {
+export default function EventCard({ event, onBook, canBook = true }) {
   const started = new Date(event.dateTime).getTime() <= Date.now();
   const soldOut = event.availableSeats === 0;
   const disabled = started || soldOut;
@@ -40,14 +40,16 @@ export default function EventCard({ event, onBook }) {
           <span className={`text-sm font-semibold ${soldOut ? 'text-red-600' : 'text-slate-600'}`}>
             {soldOut ? 'Sold Out' : `${event.availableSeats} seats available`}
           </span>
-          <button
-            type="button"
-            disabled={disabled}
-            onClick={() => onBook(event)}
-            className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:bg-slate-300"
-          >
-            {started ? 'Started' : soldOut ? 'Sold Out' : 'Book Tickets'}
-          </button>
+          {canBook && (
+            <button
+              type="button"
+              disabled={disabled}
+              onClick={() => onBook(event)}
+              className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:bg-slate-300"
+            >
+              {started ? 'Started' : soldOut ? 'Sold Out' : 'Book Tickets'}
+            </button>
+          )}
         </div>
       </div>
     </article>

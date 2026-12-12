@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -11,27 +11,30 @@ const customer = { id: 'customer-1', name: 'Avery Customer', email: 'avery@examp
 
 afterEach(cleanup);
 
-function SessionSetup({ user }) {
+function SessionSetup({ user, children }) {
   const { loginAuth } = useAuth();
+  const [ready, setReady] = useState(false);
   useEffect(() => {
     loginAuth({ token: 'test-token', user });
+    setReady(true);
   }, []);
-  return null;
+  return ready ? children : null;
 }
 
 function renderRoute(user) {
   return render(
     <MemoryRouter initialEntries={['/my-bookings']}>
       <AuthProvider>
-        <SessionSetup user={user} />
-        <Routes>
-          <Route path="/events" element={<p>Event dashboard</p>} />
-          <Route element={<ProtectedRoute />}>
-            <Route element={<CustomerRoute />}>
-              <Route path="/my-bookings" element={<p>Customer booking history</p>} />
+        <SessionSetup user={user}>
+          <Routes>
+            <Route path="/events" element={<p>Event dashboard</p>} />
+            <Route element={<ProtectedRoute />}>
+              <Route element={<CustomerRoute />}>
+                <Route path="/my-bookings" element={<p>Customer booking history</p>} />
+              </Route>
             </Route>
-          </Route>
-        </Routes>
+          </Routes>
+        </SessionSetup>
       </AuthProvider>
     </MemoryRouter>,
   );

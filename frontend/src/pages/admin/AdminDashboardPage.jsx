@@ -1,8 +1,10 @@
 import { Link } from 'react-router-dom';
+import WelcomeBanner from '../../components/WelcomeBanner';
 
 export default function AdminDashboardPage() {
   return (
     <main className="mx-auto max-w-5xl px-4 py-10">
+      <WelcomeBanner description="Manage your events, update event details and monitor seat availability." />
       <h1 className="text-3xl font-bold text-slate-900">Admin dashboard</h1>
       <div className="mt-6 grid gap-5 sm:grid-cols-2">
         <Link to="/admin/events" className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm hover:border-indigo-300">

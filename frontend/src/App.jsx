@@ -3,6 +3,7 @@ import { AuthProvider } from './context/AuthContext';
 import Navbar from './components/Navbar';
 import ProtectedRoute from './routes/ProtectedRoute';
 import AdminRoute from './routes/AdminRoute';
+import CustomerRoute from './routes/CustomerRoute';
 import LoginPage from './pages/LoginPage';
 import RegisterPage from './pages/RegisterPage';
 import EventsPage from './pages/EventsPage';
@@ -21,7 +22,9 @@ export default function App() {
           <Route path="/register" element={<RegisterPage />} />
           <Route element={<ProtectedRoute />}>
             <Route path="/events" element={<EventsPage />} />
-            <Route path="/my-bookings" element={<MyBookingsPage />} />
+            <Route element={<CustomerRoute />}>
+              <Route path="/my-bookings" element={<MyBookingsPage />} />
+            </Route>
             <Route element={<AdminRoute />}>
               <Route path="/admin" element={<AdminDashboardPage />} />
               <Route path="/admin/events" element={<AdminEventsPage />} />

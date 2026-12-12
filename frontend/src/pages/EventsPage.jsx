@@ -5,6 +5,8 @@ import BookingModal from '../components/BookingModal';
 import LoadingIndicator from '../components/LoadingIndicator';
 import EmptyState from '../components/EmptyState';
 import ErrorMessage from '../components/ErrorMessage';
+import WelcomeBanner from '../components/WelcomeBanner';
+import { useAuth } from '../context/AuthContext';
 import { getUpcomingEvents, searchEvents, bookEvent } from '../services/eventService';
 
 const emptyFilters = {
@@ -12,6 +14,8 @@ const emptyFilters = {
 };
 
 export default function EventsPage() {
+  const { user } = useAuth();
+  const canBook = user?.role === 'customer';
   const [events, setEvents] = useState([]);
   const [filters, setFilters] = useState(emptyFilters);
   const [loading, setLoading] = useState(true);
@@ -74,6 +78,7 @@ export default function EventsPage() {
 
   return (
     <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6">
+      {canBook && <WelcomeBanner description="Discover exciting events and book your tickets." />}
       <div className="flex items-end justify-between">
         <div>
           <p className="text-sm font-bold uppercase tracking-widest text-indigo-600">Discover</p>
@@ -85,9 +90,25 @@ export default function EventsPage() {
       {error && <div className="mt-4"><ErrorMessage error={error} /></div>}
       {loading ? <LoadingIndicator /> : events.length === 0 ? <div className="mt-6"><EmptyState title="No upcoming events" message="Try changing or resetting your filters." /></div> :
         <div className="mt-6 grid gap-5 md:grid-cols-2 lg:grid-cols-3">
-          {events.map((event) => <EventCard key={event.id} event={event} onBook={setSelectedEvent} />)}
+          {events.map((event) => (
+            <EventCard
+              key={event.id}
+              event={event}
+              canBook={canBook}
+              onBook={canBook ? setSelectedEvent : undefined}
+            />
+          ))}
         </div>}
-      <BookingModal event={selectedEvent} open={Boolean(selectedEvent)} onClose={() => setSelectedEvent(null)} onSubmit={submitBooking} pending={bookingPending} error={bookingError} />
+      {canBook && (
+        <BookingModal
+          event={selectedEvent}
+          open={Boolean(selectedEvent)}
+          onClose={() => setSelectedEvent(null)}
+          onSubmit={submitBooking}
+          pending={bookingPending}
+          error={bookingError}
+        />
+      )}
     </main>
   );
 }

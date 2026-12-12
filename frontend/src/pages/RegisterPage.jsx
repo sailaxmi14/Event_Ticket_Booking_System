@@ -2,13 +2,13 @@ import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { register } from '../services/authService';
 import ErrorMessage from '../components/ErrorMessage';
+import PasswordInput from '../components/PasswordInput';
 
 export default function RegisterPage() {
   const [form, setForm] = useState({ name: '', email: '', password: '', confirmPassword: '' });
   const [errors, setErrors] = useState({});
   const [serverError, setServerError] = useState(null);
   const [pending, setPending] = useState(false);
-  const [showPassword, setShowPassword] = useState(false);
   const navigate = useNavigate();
 
   async function submit(e) {
@@ -46,8 +46,6 @@ export default function RegisterPage() {
         {[
           ['name', 'Name', 'text'],
           ['email', 'Email', 'email'],
-          ['password', 'Password', showPassword ? 'text' : 'password'],
-          ['confirmPassword', 'Confirm password', showPassword ? 'text' : 'password'],
         ].map(([field, label, type]) => (
           <label key={field} className="mt-4 block text-sm font-semibold text-slate-700">
             {label}
@@ -55,9 +53,22 @@ export default function RegisterPage() {
             {errors[field] && <span className="mt-1 block text-sm text-red-600">{errors[field]}</span>}
           </label>
         ))}
-        <button type="button" onClick={() => setShowPassword((shown) => !shown)} className="mt-3 text-sm font-semibold text-indigo-600">
-          {showPassword ? 'Hide password' : 'Show password'}
-        </button>
+        <PasswordInput
+          id="register-password"
+          label="Password"
+          value={form.password}
+          autoComplete="new-password"
+          onChange={(e) => change('password', e.target.value)}
+        />
+        {errors.password && <span className="mt-1 block text-sm text-red-600">{errors.password}</span>}
+        <PasswordInput
+          id="register-confirm-password"
+          label="Confirm password"
+          value={form.confirmPassword}
+          autoComplete="new-password"
+          onChange={(e) => change('confirmPassword', e.target.value)}
+        />
+        {errors.confirmPassword && <span className="mt-1 block text-sm text-red-600">{errors.confirmPassword}</span>}
         <button disabled={pending} className="mt-5 w-full rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50">
           {pending ? 'Creating...' : 'Create Account'}
         </button>

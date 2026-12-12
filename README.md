@@ -31,6 +31,14 @@ checks for confirmed bookings before applying date changes. Booking history
 stores Decimal128 unit and total prices so later event price changes do not
 alter existing bookings.
 
+## Customer and administrator interfaces
+
+EventHub separates customer booking workflows from administrator event
+management in the frontend. Customers can book and manage their bookings;
+administrators can view events and manage event details and inventory without
+customer booking controls. This is an application UI design decision; backend
+booking permissions remain unchanged.
+
 ## Dependency audit note
 
 As of 2026-12-11, `npm audit` reports 18 moderate findings in development/test

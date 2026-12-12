@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { login } from '../services/authService';
 import ErrorMessage from '../components/ErrorMessage';
+import PasswordInput from '../components/PasswordInput';
 
 export default function LoginPage() {
   const [form, setForm] = useState({ email: '', password: '' });
@@ -42,10 +43,13 @@ export default function LoginPage() {
           Email
           <input type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} className="mt-2 w-full rounded-lg border border-slate-300 px-3 py-2" />
         </label>
-        <label className="mt-4 block text-sm font-semibold text-slate-700">
-          Password
-          <input type="password" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} className="mt-2 w-full rounded-lg border border-slate-300 px-3 py-2" />
-        </label>
+        <PasswordInput
+          id="login-password"
+          label="Password"
+          value={form.password}
+          autoComplete="current-password"
+          onChange={(e) => setForm({ ...form, password: e.target.value })}
+        />
         <button disabled={pending} className="mt-6 w-full rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50">
           {pending ? 'Signing in...' : 'Login'}
         </button>

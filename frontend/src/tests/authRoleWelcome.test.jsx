@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { cleanup, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -9,8 +9,10 @@ import RegisterPage from '../pages/RegisterPage.jsx';
 import EventsPage from '../pages/EventsPage.jsx';
 import AdminDashboardPage from '../pages/admin/AdminDashboardPage.jsx';
 import AdminEventsPage from '../pages/admin/AdminEventsPage.jsx';
+import WelcomeBanner from '../components/WelcomeBanner.jsx';
 import ProtectedRoute from '../routes/ProtectedRoute.jsx';
 import AdminRoute from '../routes/AdminRoute.jsx';
+import CustomerRoute from '../routes/CustomerRoute.jsx';
 import { getUpcomingEvents } from '../services/eventService.js';
 import { login } from '../services/authService.js';
 
@@ -44,20 +46,21 @@ const sampleEvent = {
   availableSeats: 10,
 };
 
-function SessionSetup({ user }) {
+function SessionSetup({ user, children }) {
   const { loginAuth } = useAuth();
+  const [ready, setReady] = useState(false);
   useEffect(() => {
     loginAuth({ token: 'test-token', user });
+    setReady(true);
   }, []);
-  return null;
+  return ready ? children : null;
 }
 
 function renderWithSession(ui, user, initialEntries = ['/']) {
   return render(
     <MemoryRouter initialEntries={initialEntries}>
       <AuthProvider>
-        <SessionSetup user={user} />
-        {ui}
+        <SessionSetup user={user}>{ui}</SessionSetup>
       </AuthProvider>
     </MemoryRouter>,
   );
@@ -67,17 +70,20 @@ function RoleRouteHarness({ user, initialPath, children }) {
   return (
     <MemoryRouter initialEntries={[initialPath]}>
       <AuthProvider>
-        <SessionSetup user={user} />
-        <Routes>
-          <Route path="/login" element={<p>Login route</p>} />
-          <Route path="/events" element={<p>Customer events route</p>} />
-          <Route element={<ProtectedRoute />}>
-            <Route path="/my-bookings" element={children.myBookings} />
-            <Route element={<AdminRoute />}>
-              <Route path="/admin/events" element={children.adminEvents} />
+        <SessionSetup user={user}>
+          <Routes>
+            <Route path="/login" element={<p>Login route</p>} />
+            <Route path="/events" element={<p>Customer events route</p>} />
+            <Route element={<ProtectedRoute />}>
+              <Route element={<CustomerRoute />}>
+                <Route path="/my-bookings" element={children.myBookings} />
+              </Route>
+              <Route element={<AdminRoute />}>
+                <Route path="/admin/events" element={children.adminEvents} />
+              </Route>
             </Route>
-          </Route>
-        </Routes>
+          </Routes>
+        </SessionSetup>
       </AuthProvider>
     </MemoryRouter>
   );
@@ -269,7 +275,7 @@ describe('personalized dashboard welcome', () => {
     render(
       <MemoryRouter initialEntries={['/login']}>
         <AuthProvider>
-          <LoginPage />
+          <WelcomeBanner description="Private welcome" />
         </AuthProvider>
       </MemoryRouter>,
     );
@@ -286,7 +292,7 @@ describe('personalized dashboard welcome', () => {
           <button onClick={() => loginAuth({ token: 'first', user: customer })}>Sign in customer</button>
           <button onClick={logout}>Sign out</button>
           <button onClick={() => loginAuth({ token: 'second', user: admin })}>Switch account</button>
-          <p>{useAuth().user?.name || 'No authenticated name'}</p>
+          <WelcomeBanner description="Current account" />
         </div>
       );
     }
@@ -298,12 +304,11 @@ describe('personalized dashboard welcome', () => {
     );
 
     await user.click(screen.getByRole('button', { name: 'Sign in customer' }));
-    expect(screen.getByText('Avery Customer')).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: 'Sign out' }));
-    expect(screen.getByText('No authenticated name')).toBeInTheDocument();
-    expect(screen.queryByText('Avery Customer')).not.toBeInTheDocument();
+    expect(screen.getByText('Hey Avery, welcome to EventHub! 👋')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Switch account' }));
-    expect(screen.getByText('Morgan Admin')).toBeInTheDocument();
-    expect(screen.queryByText('Avery Customer')).not.toBeInTheDocument();
+    expect(screen.getByText('Hey Morgan, welcome to EventHub! 👋')).toBeInTheDocument();
+    expect(screen.queryByText('Hey Avery, welcome to EventHub! 👋')).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Sign out' }));
+    expect(screen.queryByText('Hey Morgan, welcome to EventHub! 👋')).not.toBeInTheDocument();
   });
 });
