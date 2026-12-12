@@ -1,4 +1,9 @@
-const { bookTickets, addSeats } = require('../services/bookingService');
+const {
+  addSeats,
+  bookTickets,
+  cancelBooking,
+  getMyBookings,
+} = require('../services/bookingService');
 
 async function book(req, res) {
   const booking = await bookTickets(req.params.id, req.user.id, req.body);
@@ -12,4 +17,16 @@ async function addEventSeats(req, res) {
   res.status(200).json({ event });
 }
 
-module.exports = { addEventSeats, book };
+async function listMyBookings(req, res) {
+  const bookings = await getMyBookings(req.user.id);
+
+  res.status(200).json({ bookings });
+}
+
+async function cancel(req, res) {
+  const booking = await cancelBooking(req.params.id, req.user.id);
+
+  res.status(200).json({ booking });
+}
+
+module.exports = { addEventSeats, book, cancel, listMyBookings };

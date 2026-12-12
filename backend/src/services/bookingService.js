@@ -3,6 +3,7 @@ const Event = require('../models/Event');
 const Booking = require('../models/Booking');
 const HttpError = require('../utils/HttpError');
 const {
+  validateBookingId,
   validateEventId,
   validateTickets,
 } = require('../validators/bookingValidation');
@@ -135,7 +136,7 @@ async function addSeats(eventId, body) {
   const event = await Event.findOneAndUpdate(
     { _id: eventId, availableSeats: { $lte: Number.MAX_SAFE_INTEGER - seats } },
     { $inc: { availableSeats: seats } },
-    { new: true, runValidators: true, returnDocument: 'after' },
+    { runValidators: true, returnDocument: 'after' },
   );
   if (!event) {
     const existing = await Event.findById(eventId);
@@ -148,4 +149,88 @@ async function addSeats(eventId, body) {
   return require('./eventService').eventResponse(event);
 }
 
-module.exports = { addSeats, bookTickets };
+async function getMyBookings(userId) {
+  const bookings = await Booking.find({ userId })
+    .populate('eventId', 'eventCode name venue category dateTime')
+    .sort({ bookedAt: -1 });
+
+  return bookings.map((booking) => ({
+    id: booking._id.toString(),
+    event: booking.eventId ? {
+      id: booking.eventId._id.toString(),
+      eventCode: booking.eventId.eventCode,
+      name: booking.eventId.name,
+      venue: booking.eventId.venue,
+      category: booking.eventId.category,
+      dateTime: booking.eventId.dateTime,
+    } : null,
+    tickets: booking.tickets,
+    unitPrice: Number(booking.unitPrice.toString()),
+    totalPrice: Number(booking.totalPrice.toString()),
+    bookedAt: booking.bookedAt,
+    status: booking.status,
+    cancelledAt: booking.cancelledAt,
+  }));
+}
+
+async function cancelBooking(bookingId, userId) {
+  const { validateBookingId } = require('../validators/bookingValidation');
+  validateBookingId(bookingId);
+
+  const existing = await Booking.findById(bookingId);
+  if (!existing) {
+    throw new HttpError(404, 'BOOKING_NOT_FOUND', 'Booking was not found.');
+  }
+  if (existing.userId.toString() !== userId.toString()) {
+    throw new HttpError(403, 'FORBIDDEN', 'Only the booking owner may cancel it.');
+  }
+  if (existing.status === 'cancelled') {
+    throw new HttpError(409, 'BOOKING_ALREADY_CANCELLED', 'Booking is already cancelled.');
+  }
+
+  const session = await mongoose.startSession();
+  let cancelled;
+  try {
+    await session.withTransaction(
+      async () => {
+        const confirmed = await Booking.findOneAndUpdate(
+          { _id: bookingId, userId, status: 'confirmed' },
+          { $set: { status: 'cancelled', cancelledAt: new Date() } },
+          { session, returnDocument: 'after' },
+        );
+        if (!confirmed) {
+          throw new HttpError(409, 'BOOKING_ALREADY_CANCELLED', 'Booking is already cancelled.');
+        }
+
+        const event = await Event.findOneAndUpdate(
+          {
+            _id: confirmed.eventId,
+            dateTime: { $gt: new Date() },
+            availableSeats: { $lte: Number.MAX_SAFE_INTEGER - confirmed.tickets },
+          },
+          { $inc: { availableSeats: confirmed.tickets } },
+          { session, returnDocument: 'after' },
+        );
+        if (!event) {
+          throw new HttpError(409, 'BOOKING_CANNOT_BE_CANCELLED', 'Booking can no longer be cancelled.');
+        }
+
+        cancelled = {
+          id: confirmed._id.toString(),
+          tickets: confirmed.tickets,
+          unitPrice: Number(confirmed.unitPrice.toString()),
+          totalPrice: Number(confirmed.totalPrice.toString()),
+          status: confirmed.status,
+          cancelledAt: confirmed.cancelledAt,
+        };
+      },
+      { readPreference: 'primary' },
+    );
+  } finally {
+    await session.endSession();
+  }
+
+  return cancelled;
+}
+
+module.exports = { addSeats, bookTickets, cancelBooking, getMyBookings };
