@@ -1,7 +1,11 @@
+const jwt = require('jsonwebtoken');
 const User = require('../models/User');
 const HttpError = require('../utils/HttpError');
-const { hashPassword } = require('../utils/password');
-const { validateRegistrationInput } = require('../validators/authValidation');
+const { comparePassword, hashPassword } = require('../utils/password');
+const {
+  validateLoginInput,
+  validateRegistrationInput,
+} = require('../validators/authValidation');
 
 async function registerUser(input) {
   const { name, email, password } = validateRegistrationInput(input);
@@ -33,4 +37,42 @@ async function registerUser(input) {
   };
 }
 
-module.exports = { registerUser };
+async function loginUser(input) {
+  const { email, password } = validateLoginInput(input);
+  const user = await User.findOne({ email }).select('+passwordHash');
+
+  if (
+    !user ||
+    typeof user.passwordHash !== 'string' ||
+    !(await comparePassword(password, user.passwordHash))
+  ) {
+    throw new HttpError(401, 'INVALID_CREDENTIALS', 'Invalid email or password.');
+  }
+
+  const jwtSecret = process.env.JWT_SECRET;
+  if (typeof jwtSecret !== 'string' || !jwtSecret.trim()) {
+    throw new HttpError(500, 'AUTH_CONFIGURATION_ERROR', 'Authentication service is unavailable.');
+  }
+
+  const token = jwt.sign(
+    {},
+    jwtSecret,
+    {
+      algorithm: 'HS256',
+      expiresIn: process.env.JWT_EXPIRES_IN || '1h',
+      subject: user._id.toString(),
+    },
+  );
+
+  return {
+    token,
+    user: {
+      id: user._id.toString(),
+      name: user.name,
+      email: user.email,
+      role: user.role,
+    },
+  };
+}
+
+module.exports = { loginUser, registerUser };

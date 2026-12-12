@@ -6,4 +6,8 @@ function hashPassword(password) {
   return bcrypt.hash(password, SALT_ROUNDS);
 }
 
-module.exports = { hashPassword };
+function comparePassword(password, passwordHash) {
+  return bcrypt.compare(password, passwordHash);
+}
+
+module.exports = { comparePassword, hashPassword };

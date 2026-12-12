@@ -47,4 +47,33 @@ function validateRegistrationInput(body) {
   return { name, email, password: body.password };
 }
 
-module.exports = { validateRegistrationInput };
+function validateLoginInput(body) {
+  if (!body || typeof body !== 'object' || Array.isArray(body)) {
+    invalidInput('INVALID_REQUEST_BODY', 'Request body must be an object.');
+  }
+
+  if (typeof body.email !== 'string') {
+    invalidInput('EMAIL_REQUIRED', 'Email is required.');
+  }
+
+  const email = body.email.trim().toLowerCase();
+  if (!validator.isEmail(email)) {
+    invalidInput('INVALID_EMAIL', 'Email must be valid.');
+  }
+
+  if (typeof body.password !== 'string') {
+    invalidInput('PASSWORD_REQUIRED', 'Password is required.');
+  }
+
+  if (body.password.length === 0) {
+    invalidInput('PASSWORD_REQUIRED', 'Password is required.');
+  }
+
+  if (Buffer.byteLength(body.password, 'utf8') > 72) {
+    invalidInput('PASSWORD_TOO_LONG', 'Password must not exceed 72 UTF-8 bytes.');
+  }
+
+  return { email, password: body.password };
+}
+
+module.exports = { validateLoginInput, validateRegistrationInput };
