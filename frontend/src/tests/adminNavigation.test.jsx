@@ -138,6 +138,10 @@ describe('admin customer and booking navigation', () => {
     expect(closeButton).toHaveAttribute('aria-expanded', 'true');
     expect(screen.getByRole('navigation', { name: 'Mobile navigation' })).toHaveClass('md:hidden');
 
+    await user.click(closeButton);
+    expect(screen.queryByRole('navigation', { name: 'Mobile navigation' })).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Open navigation menu' }));
     await user.keyboard('{Escape}');
     expect(screen.queryByRole('navigation', { name: 'Mobile navigation' })).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Open navigation menu' })).toHaveAttribute('aria-expanded', 'false');
