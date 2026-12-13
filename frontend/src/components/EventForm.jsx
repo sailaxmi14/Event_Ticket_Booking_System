@@ -57,9 +57,11 @@ export default function EventForm({ event, onSubmit, pending, submitLabel = 'Sav
       name: form.name,
       venue: form.venue,
       category: form.category,
-      dateTime: new Date(form.dateTime).toISOString(),
       ticketPrice,
     };
+    if (!isEdit || form.dateTime !== toLocalDateTimeInput(event.dateTime)) {
+      payload.dateTime = new Date(form.dateTime).toISOString();
+    }
     if (!isEdit) {
       payload.availableSeats = availableSeats;
     }

@@ -1,13 +1,15 @@
 import { MemoryRouter } from 'react-router-dom';
-import { render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { vi, describe, expect, it } from 'vitest';
+import { afterEach, vi, describe, expect, it } from 'vitest';
 import EventCard from '../components/EventCard.jsx';
 import BookingModal from '../components/BookingModal.jsx';
 import EventForm from '../components/EventForm.jsx';
 import LoginPage from '../pages/LoginPage.jsx';
 import AdminRoute from '../routes/AdminRoute.jsx';
 import { AuthProvider } from '../context/AuthContext.jsx';
+
+afterEach(cleanup);
 
 describe('EventHub UI coverage', () => {
   it('disables booking for sold-out events', () => {
@@ -50,6 +52,76 @@ describe('EventHub UI coverage', () => {
     );
 
     expect(screen.queryByRole('spinbutton', { name: /available seats/i })).not.toBeInTheDocument();
+  });
+
+  it('omits an unchanged edit date so stored sub-minute precision is preserved', async () => {
+    const user = userEvent.setup();
+    const onSubmit = vi.fn();
+    const event = {
+      id: '2',
+      eventCode: 'EDIT-PRECISION',
+      name: 'Original Event',
+      venue: 'Hall',
+      category: 'Concert',
+      dateTime: '2035-06-15T18:30:45.123Z',
+      ticketPrice: 40,
+      availableSeats: 12,
+    };
+
+    render(
+      <EventForm
+        event={event}
+        isEdit
+        onSubmit={onSubmit}
+        pending={false}
+        submitLabel="Update event"
+      />,
+    );
+
+    await user.clear(screen.getByRole('textbox', { name: /event name/i }));
+    await user.type(screen.getByRole('textbox', { name: /event name/i }), 'Updated Event');
+    await user.click(screen.getByRole('button', { name: /update event/i }));
+
+    expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({
+      name: 'Updated Event',
+      eventCode: 'EDIT-PRECISION',
+    }));
+    expect(onSubmit.mock.calls[0][0]).not.toHaveProperty('dateTime');
+  });
+
+  it('includes a changed edit date as a UTC ISO timestamp', async () => {
+    const user = userEvent.setup();
+    const onSubmit = vi.fn();
+    const event = {
+      id: '3',
+      eventCode: 'EDIT-DATE',
+      name: 'Original Event',
+      venue: 'Hall',
+      category: 'Concert',
+      dateTime: '2035-06-15T18:30:00.000Z',
+      ticketPrice: 40,
+      availableSeats: 12,
+    };
+    const changedLocalDateTime = '2035-06-16T19:45';
+
+    render(
+      <EventForm
+        event={event}
+        isEdit
+        onSubmit={onSubmit}
+        pending={false}
+        submitLabel="Update event"
+      />,
+    );
+
+    fireEvent.change(screen.getByLabelText(/date and time/i), {
+      target: { value: changedLocalDateTime },
+    });
+    await user.click(screen.getByRole('button', { name: /update event/i }));
+
+    expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({
+      dateTime: new Date(changedLocalDateTime).toISOString(),
+    }));
   });
 
   it('shows login required fields validation', async () => {

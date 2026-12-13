@@ -182,6 +182,42 @@ describe('Event booking-history safeguards', () => {
     expect((await Booking.findById(booking._id)).unitPrice.toString()).toBe('40');
   });
 
+  it('allows metadata and price changes when a confirmed booking event date is unchanged', async () => {
+    const event = await createEvent('unchanged-date-confirmed');
+    const booking = await createBooking(event, customer);
+    const originalDateTime = event.dateTime.toISOString();
+
+    const response = await request(app)
+      .put(`/api/events/${event._id}`)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({
+        name: 'Updated Event Name',
+        venue: 'Updated Venue',
+        category: 'Theatre',
+        ticketPrice: 55.5,
+        dateTime: originalDateTime,
+      });
+
+    expect(response.status).toBe(200);
+    expect(response.body.event).toMatchObject({
+      name: 'Updated Event Name',
+      venue: 'Updated Venue',
+      category: 'Theatre',
+      ticketPrice: 55.5,
+      dateTime: originalDateTime,
+      availableSeats: 20,
+    });
+
+    const [storedEvent, storedBooking] = await Promise.all([
+      Event.findById(event._id),
+      Booking.findById(booking._id),
+    ]);
+    expect(storedEvent.dateTime.toISOString()).toBe(originalDateTime);
+    expect(storedEvent.availableSeats).toBe(20);
+    expect(storedBooking.unitPrice.toString()).toBe('40');
+    expect(storedBooking.totalPrice.toString()).toBe('80');
+  });
+
   it('coordinates concurrent booking and rescheduling', async () => {
     const event = await createEvent('concurrent-reschedule');
     const newDate = new Date(Date.now() + 96 * 60 * 60 * 1000).toISOString();

@@ -113,7 +113,10 @@ async function updateEvent(id, input) {
           throw new HttpError(404, 'EVENT_NOT_FOUND', 'Event was not found.');
         }
 
-        if (Object.prototype.hasOwnProperty.call(updates, 'dateTime')) {
+        const dateTimeChanged =
+          Object.prototype.hasOwnProperty.call(updates, 'dateTime') &&
+          updates.dateTime.getTime() !== locked.dateTime.getTime();
+        if (dateTimeChanged) {
           const confirmedBooking = await Booking.exists({
             eventId: id,
             status: 'confirmed',
