@@ -152,7 +152,8 @@ async function addSeats(eventId, body) {
 async function getMyBookings(userId) {
   const bookings = await Booking.find({ userId })
     .populate('eventId', 'eventCode name venue category dateTime')
-    .sort({ bookedAt: -1 });
+    .sort({ bookedAt: -1 })
+    .lean();
 
   return bookings.map((booking) => ({
     id: booking._id.toString(),

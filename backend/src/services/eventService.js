@@ -43,7 +43,9 @@ async function createEvent(input) {
 }
 
 async function listUpcomingEvents() {
-  const events = await Event.find({ dateTime: { $gt: new Date() } }).sort({ dateTime: 1 });
+  const events = await Event.find({ dateTime: { $gt: new Date() } })
+    .sort({ dateTime: 1 })
+    .lean();
   return events.map(eventResponse);
 }
 
@@ -81,7 +83,9 @@ async function searchEvents(query) {
     }
   }
 
-  const events = await Event.find(mongoFilter).sort({ dateTime: 1 });
+  const events = await Event.find(mongoFilter)
+    .sort({ dateTime: 1 })
+    .lean();
   return events.map(eventResponse);
 }
 
