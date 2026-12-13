@@ -96,6 +96,17 @@ export default function AdminEventsPage() {
         <EventForm event={editing} isEdit={Boolean(editing)} onSubmit={save} pending={pending} submitLabel={editing ? 'Update event' : 'Create event'} />
       </section>
       <section className="mt-6">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+          <h2 className="text-xl font-bold text-slate-900">Upcoming events</h2>
+          <button
+            type="button"
+            onClick={load}
+            disabled={loading}
+            className="rounded-lg border border-indigo-200 px-4 py-2 text-sm font-semibold text-indigo-700 hover:bg-indigo-50 disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            {loading ? 'Refreshing...' : 'Refresh events'}
+          </button>
+        </div>
         {loading ? <LoadingIndicator /> : events.length === 0 ? <EmptyState title="No upcoming events" /> :
           <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white">
             <table className="min-w-full text-left text-sm">
