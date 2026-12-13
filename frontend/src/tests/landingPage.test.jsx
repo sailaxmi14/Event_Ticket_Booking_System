@@ -53,10 +53,11 @@ describe('public landing page', () => {
   it('renders the hero and four informational event categories at the public root', async () => {
     renderAt('/');
 
-    expect(await screen.findByRole('heading', {
-      name: 'Discover events. Book your next experience.',
-    })).toBeInTheDocument();
-    expect(screen.getByText('Explore concerts, conferences, sports and more.')).toBeInTheDocument();
+    const heroHeading = await screen.findByRole('heading', { level: 1 });
+    expect(heroHeading).toHaveTextContent(/Discover events\.\s*Book your next experience\./);
+    expect(screen.getByText(/Explore concerts/)).toHaveTextContent(
+      /Explore concerts, conferences, sports and more\.\s*Find your next event and book tickets with ease\./,
+    );
     expect(screen.getByRole('heading', { name: 'Find your next experience' })).toBeInTheDocument();
     expect(screen.getByText('Sign in to explore upcoming events and book your tickets.')).toBeInTheDocument();
 
@@ -95,9 +96,7 @@ describe('public landing page', () => {
     const user = userEvent.setup();
     renderAt('/');
 
-    await screen.findByRole('heading', {
-      name: 'Discover events. Book your next experience.',
-    });
+    await screen.findByRole('link', { name: 'Browse Events' });
     await user.click(await screen.findByRole('link', { name: 'Create an account' }));
 
     expect(await screen.findByRole('heading', { name: 'Create account' })).toBeInTheDocument();
