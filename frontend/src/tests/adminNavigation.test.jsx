@@ -1,6 +1,7 @@
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import userEvent from '@testing-library/user-event';
 import App from '../App.jsx';
 import Navbar from '../components/Navbar.jsx';
 import AdminDashboardPage from '../pages/admin/AdminDashboardPage.jsx';
@@ -37,9 +38,13 @@ vi.mock('../services/api.js', () => ({
 afterEach(() => {
   cleanup();
   window.history.replaceState({}, '', '/');
+  vi.clearAllMocks();
+  auth.isAuthenticated = true;
+  auth.user = null;
 });
 
 function setUser(role) {
+  auth.isAuthenticated = true;
   auth.user = {
     id: `${role}-1`,
     name: role === 'admin' ? 'Morgan Admin' : 'Avery Customer',
@@ -102,7 +107,7 @@ describe('admin customer and booking navigation', () => {
     expect(screen.getByRole('link', { name: 'Manage Events' })).not.toHaveAttribute('aria-current', 'page');
   });
 
-  it('keeps the admin navigation layout able to wrap on narrow screens', () => {
+  it('keeps desktop navigation horizontal and provides responsive mobile controls', () => {
     setUser('admin');
     render(
       <MemoryRouter>
@@ -110,7 +115,96 @@ describe('admin customer and booking navigation', () => {
       </MemoryRouter>,
     );
 
-    expect(screen.getByRole('navigation')).toHaveClass('flex-wrap');
+    expect(screen.getByRole('navigation', { name: 'Primary navigation' })).toHaveClass('hidden', 'md:flex');
+    expect(screen.getByRole('button', { name: 'Open navigation menu' })).toHaveClass('md:hidden');
+    expect(screen.queryByRole('navigation', { name: 'Mobile navigation' })).not.toBeInTheDocument();
+  });
+
+  it('opens and closes the mobile menu with accessible state and Escape support', async () => {
+    const user = userEvent.setup();
+    setUser('admin');
+    render(
+      <MemoryRouter>
+        <Navbar />
+      </MemoryRouter>,
+    );
+
+    const openButton = screen.getByRole('button', { name: 'Open navigation menu' });
+    expect(openButton).toHaveAttribute('aria-expanded', 'false');
+    expect(openButton).toHaveAttribute('aria-controls', 'mobile-navigation-menu');
+
+    await user.click(openButton);
+    const closeButton = screen.getByRole('button', { name: 'Close navigation menu' });
+    expect(closeButton).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByRole('navigation', { name: 'Mobile navigation' })).toHaveClass('md:hidden');
+
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('navigation', { name: 'Mobile navigation' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Open navigation menu' })).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  it('shows role-specific admin and customer links in the mobile menu and closes after selection', async () => {
+    const user = userEvent.setup();
+    setUser('admin');
+    const { rerender } = render(
+      <MemoryRouter>
+        <Navbar />
+      </MemoryRouter>,
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Open navigation menu' }));
+    let mobileNavigation = within(screen.getByRole('navigation', { name: 'Mobile navigation' }));
+    expect(mobileNavigation.getByRole('link', { name: 'Dashboard' })).toHaveAttribute('href', '/admin');
+    expect(mobileNavigation.getByRole('link', { name: 'Manage Events' })).toHaveAttribute('href', '/admin/events');
+    expect(mobileNavigation.getByRole('link', { name: 'Manage Users' })).toHaveAttribute('href', '/admin/users');
+    expect(mobileNavigation.getByRole('link', { name: 'All Bookings' })).toHaveAttribute('href', '/admin/bookings');
+
+    await user.click(mobileNavigation.getByRole('link', { name: 'Manage Users' }));
+    expect(screen.queryByRole('navigation', { name: 'Mobile navigation' })).not.toBeInTheDocument();
+
+    setUser('customer');
+    rerender(
+      <MemoryRouter>
+        <Navbar />
+      </MemoryRouter>,
+    );
+    await user.click(screen.getByRole('button', { name: 'Open navigation menu' }));
+    mobileNavigation = within(screen.getByRole('navigation', { name: 'Mobile navigation' }));
+    expect(mobileNavigation.getByRole('link', { name: 'Events' })).toHaveAttribute('href', '/events');
+    expect(mobileNavigation.getByRole('link', { name: 'My bookings' })).toHaveAttribute('href', '/my-bookings');
+    expect(mobileNavigation.queryByRole('link', { name: 'Manage Users' })).not.toBeInTheDocument();
+  });
+
+  it('closes the mobile menu on logout', async () => {
+    const user = userEvent.setup();
+    setUser('admin');
+    render(
+      <MemoryRouter>
+        <Navbar />
+      </MemoryRouter>,
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Open navigation menu' }));
+    await user.click(within(screen.getByRole('navigation', { name: 'Mobile navigation' })).getByRole('button', { name: 'Logout' }));
+
+    expect(auth.logout).toHaveBeenCalledOnce();
+    expect(screen.queryByRole('navigation', { name: 'Mobile navigation' })).not.toBeInTheDocument();
+  });
+
+  it('provides the unauthenticated Login and Register links in the mobile menu', async () => {
+    const user = userEvent.setup();
+    auth.isAuthenticated = false;
+    auth.user = null;
+    render(
+      <MemoryRouter>
+        <Navbar />
+      </MemoryRouter>,
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Open navigation menu' }));
+    const mobileNavigation = within(screen.getByRole('navigation', { name: 'Mobile navigation' }));
+    expect(mobileNavigation.getByRole('link', { name: 'Login' })).toHaveAttribute('href', '/login');
+    expect(mobileNavigation.getByRole('link', { name: 'Register' })).toHaveAttribute('href', '/register');
   });
 
   it('offers dashboard cards to each existing admin page and preserves the welcome message', () => {
